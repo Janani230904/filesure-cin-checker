@@ -8,6 +8,7 @@ A single-page, browser-based checker for the structure of Indian Corporate Ident
 - Normalize surrounding whitespace and lowercase input.
 - Validate CIN segment lengths and patterns, incorporation year, state/UT codes, NIC industry divisions, and company category codes.
 - Validate standard hyphenated LLPINs and accept unhyphenated `AAA1234` input with a formatting note.
+- Decode CIN listing status, state/UT, incorporation year, and recognized company category codes in results and exports. LLPINs clearly show fields that are not encoded in an LLPIN.
 - Identify duplicate entries, show warnings, search and filter results, and paginate large batches.
 - Inspect the character-by-character structure of CINs and LLPINs.
 - Export the displayed results to CSV or copy them as JSON.
