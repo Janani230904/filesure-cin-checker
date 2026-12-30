@@ -103,13 +103,16 @@
       </div>
 
       <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div class="overflow-x-auto">
+        <div id="results-cards" class="space-y-3 p-3 lg:hidden"></div>
+        <div class="hidden lg:block">
+          <div class="overflow-x-auto">
           <table class="w-full min-w-[1040px] border-collapse text-left text-sm">
             <thead class="bg-slate-100 text-xs uppercase tracking-wide text-slate-500">
               <tr><th class="px-4 py-3 font-semibold">Identifier</th><th class="px-4 py-3 font-semibold">Entity</th><th class="px-4 py-3 font-semibold">Result</th><th class="px-4 py-3 font-semibold">What this ID says</th><th class="px-4 py-3 font-semibold">Validation details</th><th class="px-4 py-3 font-semibold">Line</th><th class="px-4 py-3 font-semibold"><span class="sr-only">Inspect</span></th></tr>
             </thead>
             <tbody id="results-body" class="divide-y divide-slate-100"></tbody>
           </table>
+          </div>
         </div>
         <div id="empty-results" class="hidden px-4 py-10 text-center text-sm text-slate-500">No rows match the current search and filter.</div>
       </div>
@@ -419,7 +422,9 @@
       const start = (state.page - 1) * PAGE_SIZE;
       const pageRows = filtered.slice(start, start + PAGE_SIZE);
       const body = $("#results-body");
+      const cards = $("#results-cards");
       body.replaceChildren();
+      cards.replaceChildren();
       pageRows.forEach((row) => {
         const tr = document.createElement("tr");
         tr.className = "hover:bg-slate-50";
@@ -430,6 +435,20 @@
         const meaningHTML = Object.entries(meaning).map(([label, value]) =>
           `<p><span class="font-medium text-slate-700">${escapeHTML(label.replace(/([A-Z])/g, " $1").replace(/^./, (char) => char.toUpperCase()))}:</span> ${escapeHTML(value)}</p>`
         ).join("");
+        const duplicateBadge = row.duplicate ? '<span class="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">DUPLICATE</span>' : "";
+        const inspectButton = row.type !== "Unknown"
+          ? `<button type="button" data-inspect="${row.line}" class="inspect-button rounded-md px-2 py-1 text-xs font-semibold text-brand hover:bg-emerald-50">Inspect character anatomy</button>`
+          : "";
+        const card = document.createElement("article");
+        card.className = "rounded-xl border border-slate-200 bg-white p-4";
+        card.innerHTML = `<div class="flex items-start justify-between gap-3">
+            <div class="min-w-0"><p class="mono break-all text-sm font-semibold text-ink">${escapeHTML(row.raw)}</p><div class="mt-2 flex flex-wrap items-center gap-2">${duplicateBadge}<span class="text-xs text-slate-500">${escapeHTML(row.type)} · line ${row.line}</span></div></div>
+            <span class="inline-flex shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${badgeClass}">${result}${row.warnings.length ? " · warning" : ""}</span>
+          </div>
+          <div class="mt-4 space-y-1 border-t border-slate-100 pt-3 text-xs leading-5 text-slate-600">${meaningHTML}</div>
+          <p class="mt-3 text-xs leading-5 text-slate-500">${escapeHTML(messages.join(" ") || "Structure matches the supported pattern.")}</p>
+          ${inspectButton ? `<div class="mt-3">${inspectButton}</div>` : ""}`;
+        cards.appendChild(card);
         tr.innerHTML = `<td class="px-4 py-3"><span class="mono break-all font-medium text-ink">${escapeHTML(row.raw)}</span>${row.duplicate ? '<span class="ml-2 inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">DUPLICATE</span>' : ""}</td>
           <td class="px-4 py-3 text-slate-600">${escapeHTML(row.type)}</td>
           <td class="px-4 py-3"><span class="inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${badgeClass}">${result}</span>${row.warnings.length ? '<span class="ml-1 text-xs text-amber-700">⚠</span>' : ""}</td>
@@ -602,6 +621,10 @@
     $("#previous-page").addEventListener("click", () => { state.page--; render(); });
     $("#next-page").addEventListener("click", () => { state.page++; render(); });
     $("#results-body").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-inspect]");
+      if (button) openInspection(state.rows.find((row) => row.line === Number(button.dataset.inspect)));
+    });
+    $("#results-cards").addEventListener("click", (event) => {
       const button = event.target.closest("[data-inspect]");
       if (button) openInspection(state.rows.find((row) => row.line === Number(button.dataset.inspect)));
     });
