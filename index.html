@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8fafc">
+  <meta name="description" content="Check the structure of Indian CIN and LLPIN identifiers. Structural checks only; not a live MCA21 registry lookup.">
+  <title>CIN &amp; LLPIN Checker | filesure.in</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ["Inter", "ui-sans-serif", "system-ui"],
+            mono: ["JetBrains Mono", "ui-monospace", "monospace"]
+          },
+          colors: { ink: "#13243a", brand: "#146c5a" }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+    .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    dialog::backdrop { background: rgb(15 23 42 / .56); backdrop-filter: blur(3px); }
+    .scrollbar-thin { scrollbar-width: thin; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800 antialiased">
+  <header class="border-b border-slate-200 bg-white">
+    <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
+      <a href="#" class="flex items-center gap-3" aria-label="filesure.in home">
+        <span class="grid h-10 w-10 place-items-center rounded-xl bg-emerald-50 text-brand">
+          <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 3.75h7l4 4v12.5H7a2 2 0 0 1-2-2v-12.5a2 2 0 0 1 2-2Z"/><path d="M14 4v4h4M8.5 13h7M8.5 16.5h7"/></svg>
+        </span>
+        <span><span class="block text-lg font-bold tracking-tight text-ink">filesure<span class="text-brand">.in</span></span><span class="block text-xs text-slate-500">Corporate ID checker</span></span>
+      </a>
+      <span class="hidden rounded-full border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 sm:inline-flex">CIN &amp; LLPIN · Structural validation</span>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+    <section class="mb-8 max-w-3xl">
+      <p class="mb-2 text-sm font-semibold uppercase tracking-wider text-brand">Indian corporate identifiers</p>
+      <h1 class="text-3xl font-bold tracking-tight text-ink sm:text-4xl">CIN &amp; LLPIN checker</h1>
+      <p class="mt-3 text-base leading-7 text-slate-600">Check identifier structure in bulk, inspect each character, and export your results. No registry lookup is performed.</p>
+    </section>
+
+    <section class="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="input-heading">
+      <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 id="input-heading" class="font-semibold text-ink">Enter identifiers</h2>
+          <p class="mt-1 text-sm text-slate-500">One CIN or LLPIN per line. Paste up to thousands of rows.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="paste-button" type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand">Paste</button>
+          <button id="sample-button" type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand">Load sample data</button>
+        </div>
+      </div>
+      <label for="identifiers" class="sr-only">CIN and LLPIN values, one per line</label>
+      <textarea id="identifiers" rows="7" spellcheck="false" placeholder="L12345MH2020PTC123456&#10;ABC-1234" class="mono block w-full resize-y rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm leading-6 text-slate-800 placeholder:font-sans placeholder:text-slate-400 focus:border-brand focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-100"></textarea>
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+        <p id="line-count" class="text-xs text-slate-500" aria-live="polite">0 non-empty lines</p>
+        <label class="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-600">
+          <input id="dedupe-toggle" type="checkbox" checked class="h-4 w-4 rounded border-slate-300 accent-emerald-700">
+          Deduplicate exact IDs
+        </label>
+      </div>
+      <div class="mt-4 flex flex-wrap items-center gap-3">
+        <button id="check-button" type="button" class="inline-flex items-center gap-2 rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2">
+          Check identifiers <span class="rounded bg-white/15 px-1.5 py-0.5 text-[11px] font-medium">Ctrl / ⌘ + Enter</span>
+        </button>
+        <span id="notice" role="status" aria-live="polite" class="text-sm text-slate-500"></span>
+      </div>
+    </section>
+
+    <section id="results-section" class="hidden" aria-label="Validation results">
+      <div class="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
+        <button data-filter="all" class="stat-card rounded-xl border border-brand bg-emerald-50 p-4 text-left shadow-sm focus:outline-none focus:ring-2 focus:ring-brand"><span class="block text-xs font-medium text-slate-600">All rows</span><strong id="stat-all" class="mt-1 block text-2xl font-bold text-ink">0</strong></button>
+        <button data-filter="valid" class="stat-card rounded-xl border border-slate-200 bg-white p-4 text-left hover:border-emerald-300 focus:outline-none focus:ring-2 focus:ring-brand"><span class="block text-xs font-medium text-slate-600">Valid Format</span><strong id="stat-valid" class="mt-1 block text-2xl font-bold text-emerald-700">0</strong></button>
+        <button data-filter="warnings" class="stat-card rounded-xl border border-slate-200 bg-white p-4 text-left hover:border-amber-300 focus:outline-none focus:ring-2 focus:ring-brand"><span class="block text-xs font-medium text-slate-600">Warnings</span><strong id="stat-warnings" class="mt-1 block text-2xl font-bold text-amber-700">0</strong></button>
+        <button data-filter="invalid" class="stat-card rounded-xl border border-slate-200 bg-white p-4 text-left hover:border-rose-300 focus:outline-none focus:ring-2 focus:ring-brand"><span class="block text-xs font-medium text-slate-600">Invalid</span><strong id="stat-invalid" class="mt-1 block text-2xl font-bold text-rose-700">0</strong></button>
+        <button data-filter="cin" class="stat-card rounded-xl border border-slate-200 bg-white p-4 text-left hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-brand"><span class="block text-xs font-medium text-slate-600">CIN</span><strong id="stat-cin" class="mt-1 block text-2xl font-bold text-ink">0</strong></button>
+        <button data-filter="llpin" class="stat-card rounded-xl border border-slate-200 bg-white p-4 text-left hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-brand"><span class="block text-xs font-medium text-slate-600">LLPIN</span><strong id="stat-llpin" class="mt-1 block text-2xl font-bold text-ink">0</strong></button>
+        <button data-filter="duplicates" class="stat-card rounded-xl border border-slate-200 bg-white p-4 text-left hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-brand"><span class="block text-xs font-medium text-slate-600">Duplicates</span><strong id="stat-duplicates" class="mt-1 block text-2xl font-bold text-ink">0</strong></button>
+      </div>
+
+      <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <label class="relative block w-full sm:max-w-sm">
+          <span class="sr-only">Search results</span>
+          <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M8.5 3a5.5 5.5 0 1 0 3.43 9.8l3.63 3.64a.75.75 0 1 0 1.06-1.06l-3.63-3.63A5.5 5.5 0 0 0 8.5 3ZM4.5 8.5a4 4 0 1 1 8 0 4 4 0 0 1-8 0Z" clip-rule="evenodd"/></svg>
+          <input id="search-input" type="search" placeholder="Search ID, type, or validation note" class="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-emerald-100">
+        </label>
+        <div class="flex flex-wrap gap-2">
+          <button id="csv-button" type="button" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand">Export CSV</button>
+          <button id="json-button" type="button" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand">Copy JSON</button>
+        </div>
+      </div>
+
+      <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[760px] border-collapse text-left text-sm">
+            <thead class="bg-slate-100 text-xs uppercase tracking-wide text-slate-500">
+              <tr><th class="px-4 py-3 font-semibold">Identifier</th><th class="px-4 py-3 font-semibold">Type</th><th class="px-4 py-3 font-semibold">Result</th><th class="px-4 py-3 font-semibold">Details</th><th class="px-4 py-3 font-semibold">Line</th><th class="px-4 py-3 font-semibold"><span class="sr-only">Inspect</span></th></tr>
+            </thead>
+            <tbody id="results-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+        <div id="empty-results" class="hidden px-4 py-10 text-center text-sm text-slate-500">No rows match the current search and filter.</div>
+      </div>
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <p id="page-info" class="text-sm text-slate-500"></p>
+        <nav class="flex items-center gap-2" aria-label="Results pagination">
+          <button id="previous-page" type="button" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40">Previous</button>
+          <span id="page-number" class="min-w-16 text-center text-sm font-medium text-slate-600"></span>
+          <button id="next-page" type="button" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40">Next</button>
+        </nav>
+      </div>
+      <p class="mt-5 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm leading-6 text-blue-900"><strong>Important:</strong> “Valid Format” means only that the identifier passes these structural checks. It does not confirm incorporation, current status, name, or any filing. Verify details directly against the live MCA21 registry before relying on them.</p>
+    </section>
+  </main>
+
+  <dialog id="inspect-dialog" class="max-h-[90vh] w-[min(94vw,760px)] overflow-y-auto rounded-2xl p-0 shadow-2xl">
+    <div class="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4 sm:px-6">
+      <div><p class="text-xs font-semibold uppercase tracking-wider text-brand">Character anatomy</p><h2 id="modal-title" class="mono mt-1 break-all text-lg font-semibold text-ink"></h2></div>
+      <button id="close-modal" type="button" class="rounded-lg px-2 py-1 text-xl leading-none text-slate-500 hover:bg-slate-100" aria-label="Close dialog">&times;</button>
+    </div>
+    <div class="p-5 sm:p-6">
+      <p id="modal-summary" class="mb-4 text-sm leading-6 text-slate-600"></p>
+      <div id="anatomy-grid" class="grid grid-cols-1 gap-2 sm:grid-cols-2"></div>
+      <div class="mt-5 rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-600">This display explains the identifier’s segments; it is not an MCA record or verification result.</div>
+    </div>
+  </dialog>
+
+  <footer class="mt-12 border-t border-slate-200 bg-white">
+    <div class="mx-auto max-w-7xl px-4 py-5 text-xs leading-5 text-slate-500 sm:px-6 lg:px-8">filesure.in · CIN and LLPIN format helper · No identifier is sent to a server by this page. Google Fonts and Tailwind CDN are loaded from third-party hosts.</div>
+  </footer>
+
+  <script>
+    "use strict";
+
+    const CURRENT_YEAR = new Date().getFullYear();
+    const STATE_CODES = new Set([
+      "AN", "AP", "AR", "AS", "BR", "CH", "CG", "DD", "DN", "DL", "GA", "GJ",
+      "HR", "HP", "JK", "JH", "KA", "KL", "LD", "LA", "MP", "MH", "MN", "ML",
+      "MZ", "NL", "OD", "OR", "PB", "PY", "RJ", "SK", "TN", "TS", "TG", "TR",
+      "UP", "UK", "UT", "WB"
+    ]);
+    const STATE_NAMES = {
+      AN: "Andaman and Nicobar Islands", AP: "Andhra Pradesh", AR: "Arunachal Pradesh",
+      AS: "Assam", BR: "Bihar", CH: "Chandigarh", CG: "Chhattisgarh",
+      DD: "Daman and Diu (legacy)", DN: "Dadra and Nagar Haveli (legacy)",
+      DL: "Delhi", GA: "Goa", GJ: "Gujarat", HR: "Haryana", HP: "Himachal Pradesh",
+      JK: "Jammu and Kashmir", JH: "Jharkhand", KA: "Karnataka", KL: "Kerala",
+      LD: "Lakshadweep", LA: "Ladakh", MP: "Madhya Pradesh", MH: "Maharashtra",
+      MN: "Manipur", ML: "Meghalaya", MZ: "Mizoram", NL: "Nagaland",
+      OD: "Odisha", OR: "Odisha (legacy)", PB: "Punjab", PY: "Puducherry",
+      RJ: "Rajasthan", SK: "Sikkim", TN: "Tamil Nadu", TS: "Telangana (legacy)",
+      TG: "Telangana", TR: "Tripura", UP: "Uttar Pradesh", UK: "Uttarakhand (legacy)",
+      UT: "Uttarakhand", WB: "West Bengal"
+    };
+    const COMPANY_CATEGORIES = new Set(["PTC", "PLC", "OPC", "GOI", "SGC", "NPL", "FLC", "GAP", "GAT", "ULL", "ULT"]);
+    const INDUSTRY_DIVISIONS = {
+      "01": "Agriculture, forestry and fishing", "02": "Forestry and logging",
+      "03": "Fishing and aquaculture", "05": "Mining of coal and lignite",
+      "06": "Extraction of crude petroleum and natural gas", "07": "Mining of metal ores",
+      "08": "Other mining and quarrying", "09": "Mining support activities",
+      "10": "Manufacture of food products", "11": "Manufacture of beverages",
+      "12": "Manufacture of tobacco products", "13": "Manufacture of textiles",
+      "14": "Manufacture of wearing apparel", "15": "Leather and related products",
+      "16": "Wood and products of wood", "17": "Paper and paper products",
+      "18": "Printing and reproduction of recorded media", "19": "Coke and refined petroleum",
+      "20": "Chemicals and chemical products", "21": "Pharmaceuticals",
+      "22": "Rubber and plastics products", "23": "Other non-metallic mineral products",
+      "24": "Basic metals", "25": "Fabricated metal products",
+      "26": "Computer, electronic and optical products", "27": "Electrical equipment",
+      "28": "Machinery and equipment", "29": "Motor vehicles and trailers",
+      "30": "Other transport equipment", "31": "Furniture", "32": "Other manufacturing",
+      "33": "Repair and installation of machinery", "35": "Electricity and gas",
+      "36": "Water collection and supply", "37": "Sewerage",
+      "38": "Waste collection and remediation", "39": "Remediation services",
+      "41": "Construction of buildings", "42": "Civil engineering",
+      "43": "Specialised construction activities", "45": "Motor vehicle trade and repair",
+      "46": "Wholesale trade", "47": "Retail trade", "49": "Land transport",
+      "50": "Water transport", "51": "Air transport", "52": "Warehousing and support",
+      "53": "Postal and courier activities", "55": "Accommodation",
+      "56": "Food and beverage service", "58": "Publishing",
+      "59": "Film, video and television production", "60": "Broadcasting",
+      "61": "Telecommunications", "62": "Computer programming and consultancy",
+      "63": "Information services", "64": "Financial services",
+      "65": "Insurance and pension funding", "66": "Financial support services",
+      "68": "Real estate", "69": "Legal and accounting activities",
+      "70": "Head offices and management consultancy", "71": "Architecture and engineering",
+      "72": "Scientific research and development", "73": "Advertising and market research",
+      "74": "Other professional and technical activities", "75": "Veterinary activities",
+      "77": "Rental and leasing", "78": "Employment activities", "79": "Travel agencies",
+      "80": "Security activities", "81": "Building services and landscaping",
+      "82": "Office administrative and support activities", "84": "Public administration",
+      "85": "Education", "86": "Human health activities", "87": "Residential care",
+      "88": "Social work without accommodation", "90": "Creative arts and entertainment",
+      "91": "Libraries, archives and museums", "92": "Gambling and betting",
+      "93": "Sports and recreation", "94": "Membership organisations",
+      "95": "Repair of computers and personal goods", "96": "Other personal services",
+      "97": "Household employers", "98": "Undifferentiated household production",
+      "99": "Extraterritorial organisations"
+    };
+
+    function normalizeInput(value) {
+      return String(value == null ? "" : value).trim().toUpperCase();
+    }
+
+    function detectType(value) {
+      const input = normalizeInput(value);
+      if (!input) return "Unknown";
+      if (input.length === 21 || /^[LU]/.test(input)) return "CIN";
+      if (input.includes("-") || /^[A-Z]{3,}\d+$/.test(input) || input.length <= 8) return "LLPIN";
+      if (input.length > 8) return "CIN";
+      return "Unknown";
+    }
+
+    function validateCIN(value) {
+      const input = normalizeInput(value);
+      const errors = [];
+      const warnings = [];
+      if (!input) return { type: "CIN", input, canonical: input, valid: false, errors: ["Enter a CIN."], warnings: [], details: [] };
+      if (/\s/.test(input)) errors.push("Internal spaces are not allowed.");
+      if (/[^A-Z0-9]/.test(input)) errors.push("CIN may contain only letters A–Z and digits 0–9.");
+      if (input.length !== 21) errors.push(`Wrong length: CIN must be exactly 21 characters; found ${input.length}.`);
+      if (input.length >= 1 && !/^[LU]$/.test(input[0])) errors.push("Invalid first character: position 1 must be L (listed) or U (unlisted).");
+      if (input.length >= 6 && !/^\d{5}$/.test(input.slice(1, 6))) errors.push("Positions 2–6 must be a five-digit industry/activity code.");
+      if (input.length >= 3 && /^\d{2}/.test(input.slice(1, 3)) && !INDUSTRY_DIVISIONS[input.slice(1, 3)]) errors.push(`Unknown NIC industry division "${input.slice(1, 3)}" in positions 2–3.`);
+      if (input.length >= 8) {
+        const state = input.slice(6, 8);
+        if (!/^[A-Z]{2}$/.test(state)) errors.push("Positions 7–8 must be a two-letter state/UT code.");
+        else if (!STATE_CODES.has(state)) errors.push(`Unknown state/UT code "${state}" at positions 7–8.`);
+      }
+      if (input.length >= 12) {
+        const year = input.slice(8, 12);
+        if (!/^\d{4}$/.test(year)) errors.push("Positions 9–12 must be a four-digit incorporation year.");
+        else if (Number(year) < 1850 || Number(year) > CURRENT_YEAR) errors.push(`Incorporation year ${year} is outside the allowed range (1850–${CURRENT_YEAR}).`);
+      }
+      if (input.length >= 15) {
+        const category = input.slice(12, 15);
+        if (!/^[A-Z]{3}$/.test(category)) errors.push("Positions 13–15 must be a three-letter company category code.");
+        else if (!COMPANY_CATEGORIES.has(category)) errors.push(`Unknown company category "${category}" at positions 13–15.`);
+      }
+      if (input.length >= 21 && !/^\d{6}$/.test(input.slice(15, 21))) errors.push("Positions 16–21 must be a six-digit registration number.");
+      if (input.length >= 21 && /^\d{6}$/.test(input.slice(15, 21)) && input.slice(15, 21) === "000000") warnings.push("Registration number is 000000; verify this unusual value.");
+      if (input.length >= 15) {
+        const listing = input[0], category = input.slice(12, 15);
+        if (listing === "L" && (category === "PTC" || category === "OPC")) warnings.push(`Listed status with ${category} is a structural anomaly; verify the source identifier.`);
+      }
+      const stateCode = input.length >= 8 ? input.slice(6, 8) : "";
+      const industryCode = input.length >= 6 ? input.slice(1, 6) : "";
+      const categoryCode = input.length >= 15 ? input.slice(12, 15) : "";
+      const details = [];
+      if (/^\d{5}$/.test(industryCode)) details.push(`Industry division ${industryCode.slice(0, 2)}: ${INDUSTRY_DIVISIONS[industryCode.slice(0, 2)] || "division not mapped here"}.`);
+      if (STATE_NAMES[stateCode]) details.push(`State/UT: ${STATE_NAMES[stateCode]}.`);
+      if (COMPANY_CATEGORIES.has(categoryCode)) details.push(`Company category code: ${categoryCode}.`);
+      return { type: "CIN", input, canonical: input, valid: errors.length === 0, errors, warnings, details };
+    }
+
+    function validateLLPIN(value) {
+      const input = normalizeInput(value);
+      const errors = [];
+      const warnings = [];
+      if (!input) return { type: "LLPIN", input, canonical: input, valid: false, errors: ["Enter an LLPIN."], warnings: [], details: [] };
+      if (/\s/.test(input)) errors.push("Internal spaces are not allowed.");
+      if (/[^A-Z0-9-]/.test(input)) errors.push("Invalid characters: LLPIN may contain only letters A–Z, digits 0–9, and one hyphen.");
+      const hyphens = (input.match(/-/g) || []).length;
+      if (!hyphens && /^[A-Z]{3}\d{4}$/.test(input)) {
+        warnings.push("Accepted unhyphenated form; standard display format is AAA-1234.");
+      } else {
+        const expectedLength = hyphens ? 8 : 7;
+        if (input.length !== expectedLength) errors.push(`Wrong length: LLPIN must be ${expectedLength} characters in this form${hyphens ? " including the hyphen" : " without the optional hyphen"}; found ${input.length}.`);
+        if (hyphens !== 1) errors.push("Missing hyphen: expected exactly one hyphen after the three-letter prefix (AAA-1234).");
+        const prefix = hyphens ? input.split("-")[0] : input.slice(0, 3);
+        const suffix = hyphens ? input.slice(input.indexOf("-") + 1) : input.slice(3);
+        if (!/^[A-Z]{3}$/.test(prefix)) errors.push("Non-letter prefix: the LLPIN prefix must be exactly three letters.");
+        if (!/^\d{4}$/.test(suffix)) errors.push("Invalid numeric suffix: the LLPIN suffix must be exactly four digits.");
+      }
+      const canonical = input.replace("-", "");
+      return { type: "LLPIN", input, canonical, valid: errors.length === 0, errors, warnings, details: [] };
+    }
+
+    function parseBatch(text) {
+      const lines = String(text == null ? "" : text).split(/\r\n?|\n/);
+      const entries = [];
+      lines.forEach((raw, index) => {
+        if (!raw.trim()) return;
+        const input = normalizeInput(raw);
+        const type = detectType(input);
+        const validation = type === "CIN" ? validateCIN(input) : type === "LLPIN" ? validateLLPIN(input) : {
+          type: "Unknown", input, canonical: input, valid: false,
+          errors: ["Unable to identify as a CIN or LLPIN; check the identifier length and structure."],
+          warnings: [], details: []
+        };
+        entries.push({ ...validation, raw: raw.trim(), line: index + 1, duplicate: false });
+      });
+      const seen = new Set();
+      entries.forEach((entry) => {
+        const key = entry.canonical || entry.input;
+        if (seen.has(key)) entry.duplicate = true;
+        else seen.add(key);
+      });
+      return entries;
+    }
+
+    const state = { rows: [], filter: "all", query: "", page: 1, dedupe: true };
+    const $ = (selector) => document.querySelector(selector);
+    const textarea = $("#identifiers");
+    const resultsSection = $("#results-section");
+    const notice = $("#notice");
+    const PAGE_SIZE = 100;
+
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+    }
+
+    function visibleRows() {
+      let rows = state.filter === "duplicates"
+        ? state.rows.filter((row) => row.duplicate)
+        : state.rows.filter((row) => !state.dedupe || !row.duplicate);
+      if (state.filter === "valid") rows = rows.filter((row) => row.valid);
+      else if (state.filter === "warnings") rows = rows.filter((row) => row.valid && row.warnings.length);
+      else if (state.filter === "invalid") rows = rows.filter((row) => !row.valid);
+      else if (state.filter === "cin") rows = rows.filter((row) => row.type === "CIN");
+      else if (state.filter === "llpin") rows = rows.filter((row) => row.type === "LLPIN");
+      if (state.query) {
+        const query = state.query.toLowerCase();
+        rows = rows.filter((row) => [row.raw, row.input, row.type, row.errors.join(" "), row.warnings.join(" "), row.details.join(" ")]
+          .join(" ").toLowerCase().includes(query));
+      }
+      return rows;
+    }
+
+    function updateStats() {
+      const rows = state.rows;
+      $("#stat-all").textContent = rows.length;
+      $("#stat-valid").textContent = rows.filter((row) => row.valid).length;
+      $("#stat-warnings").textContent = rows.filter((row) => row.valid && row.warnings.length).length;
+      $("#stat-invalid").textContent = rows.filter((row) => !row.valid).length;
+      $("#stat-cin").textContent = rows.filter((row) => row.type === "CIN").length;
+      $("#stat-llpin").textContent = rows.filter((row) => row.type === "LLPIN").length;
+      $("#stat-duplicates").textContent = rows.filter((row) => row.duplicate).length;
+      document.querySelectorAll(".stat-card").forEach((card) => {
+        const selected = card.dataset.filter === state.filter;
+        card.classList.toggle("border-brand", selected);
+        card.classList.toggle("bg-emerald-50", selected);
+        card.classList.toggle("border-slate-200", !selected);
+        card.classList.toggle("bg-white", !selected);
+      });
+    }
+
+    function render() {
+      updateStats();
+      const filtered = visibleRows();
+      const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+      state.page = Math.min(state.page, pages);
+      const start = (state.page - 1) * PAGE_SIZE;
+      const pageRows = filtered.slice(start, start + PAGE_SIZE);
+      const body = $("#results-body");
+      body.replaceChildren();
+      pageRows.forEach((row) => {
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-slate-50";
+        const result = row.valid ? "Valid Format" : "Invalid";
+        const badgeClass = row.valid ? (row.warnings.length ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-800") : "bg-rose-50 text-rose-800";
+        const messages = [...row.errors, ...row.warnings, ...row.details];
+        tr.innerHTML = `<td class="px-4 py-3"><span class="mono break-all font-medium text-ink">${escapeHTML(row.raw)}</span>${row.duplicate ? '<span class="ml-2 inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">DUPLICATE</span>' : ""}</td>
+          <td class="px-4 py-3 text-slate-600">${escapeHTML(row.type)}</td>
+          <td class="px-4 py-3"><span class="inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${badgeClass}">${result}</span>${row.warnings.length ? '<span class="ml-1 text-xs text-amber-700">⚠</span>' : ""}</td>
+          <td class="max-w-[30rem] px-4 py-3 text-xs leading-5 text-slate-600">${escapeHTML(messages.join(" ") || "Structure matches the supported pattern.")}</td>
+          <td class="px-4 py-3 text-slate-500">${row.line}</td>
+          <td class="px-4 py-3 text-right">${row.type !== "Unknown" ? `<button type="button" data-inspect="${row.line}" class="inspect-button whitespace-nowrap rounded-md px-2 py-1 text-xs font-semibold text-brand hover:bg-emerald-50">Inspect</button>` : ""}</td>`;
+        body.appendChild(tr);
+      });
+      $("#empty-results").classList.toggle("hidden", pageRows.length > 0);
+      $("#page-info").textContent = filtered.length ? `Showing ${start + 1}–${Math.min(start + PAGE_SIZE, filtered.length)} of ${filtered.length} displayed rows` : "0 displayed rows";
+      $("#page-number").textContent = `${state.page} / ${pages}`;
+      $("#previous-page").disabled = state.page <= 1;
+      $("#next-page").disabled = state.page >= pages;
+    }
+
+    function runCheck() {
+      state.rows = parseBatch(textarea.value);
+      state.filter = "all";
+      state.query = "";
+      state.page = 1;
+      state.dedupe = $("#dedupe-toggle").checked;
+      $("#search-input").value = "";
+      resultsSection.classList.remove("hidden");
+      notice.textContent = `${state.rows.length} non-empty row${state.rows.length === 1 ? "" : "s"} checked.`;
+      render();
+      resultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function openInspection(row) {
+      if (!row) return;
+      const dialog = $("#inspect-dialog");
+      $("#modal-title").textContent = row.input;
+      $("#modal-summary").textContent = row.valid
+        ? `Valid Format${row.warnings.length ? " with warning(s)" : ""} · ${row.type}`
+        : `Invalid · ${row.type} · ${row.errors.join(" ")}`;
+      const segments = [];
+      if (row.type === "CIN") {
+        const specs = [
+          [0, 1, "Listing status", "L = listed; U = unlisted."],
+          [1, 6, "Industry/activity code", "Five digits; first two identify the NIC division."],
+          [6, 8, "State / UT", "Two-letter MCA jurisdiction code."],
+          [8, 12, "Incorporation year", "Four digits; checked against 1850 and the current year."],
+          [12, 15, "Company category", "Three-letter category code."],
+          [15, 21, "Registration number", "Six digits."]
+        ];
+        specs.forEach(([from, to, label, explanation]) => {
+          segments.push({ chars: row.input.slice(from, to), positions: `${from + 1}–${to}`, label, explanation });
+        });
+      } else {
+        const dash = row.input.indexOf("-");
+        if (dash === -1) {
+          segments.push({ chars: row.input.slice(0, 3), positions: "1–3", label: "LLP prefix", explanation: "Three letters." });
+          segments.push({ chars: row.input.slice(3), positions: "4–7", label: "LLP number", explanation: "Four digits. Hyphen omitted in this input." });
+        } else {
+          segments.push({ chars: row.input.slice(0, dash), positions: `1–${dash}`, label: "LLP prefix", explanation: "Three letters." });
+          segments.push({ chars: "-", positions: `${dash + 1}`, label: "Separator", explanation: "One hyphen." });
+          segments.push({ chars: row.input.slice(dash + 1), positions: `${dash + 2}–${row.input.length}`, label: "LLP number", explanation: "Four digits." });
+        }
+      }
+      const grid = $("#anatomy-grid");
+      grid.replaceChildren();
+      segments.forEach((segment) => {
+        const item = document.createElement("div");
+        item.className = "rounded-xl border border-slate-200 p-3";
+        const heading = document.createElement("div");
+        heading.className = "flex items-start justify-between gap-2";
+        const left = document.createElement("div");
+        const title = document.createElement("p");
+        title.className = "text-sm font-semibold text-ink";
+        title.textContent = segment.label;
+        const explanation = document.createElement("p");
+        explanation.className = "mt-1 text-xs leading-5 text-slate-500";
+        explanation.textContent = segment.explanation;
+        left.append(title, explanation);
+        const range = document.createElement("span");
+        range.className = "shrink-0 text-[10px] text-slate-400";
+        range.textContent = `Pos. ${segment.positions}`;
+        heading.append(left, range);
+        const chars = document.createElement("div");
+        chars.className = "mt-3 flex flex-wrap gap-1";
+        [...segment.chars].forEach((char, index) => {
+          const cell = document.createElement("span");
+          cell.className = "grid h-8 min-w-8 place-items-center rounded bg-slate-100 px-1 font-mono text-sm font-semibold text-ink";
+          cell.title = `Position ${Number(segment.positions.split("–")[0]) + index}`;
+          cell.textContent = char;
+          chars.appendChild(cell);
+        });
+        item.append(heading, chars);
+        grid.appendChild(item);
+      });
+      if (typeof dialog.showModal === "function") dialog.showModal();
+      else dialog.setAttribute("open", "");
+    }
+
+    function exportRows() {
+      return visibleRows();
+    }
+    function csvCell(value) {
+      let text = String(value == null ? "" : value);
+      if (/^[\s]*[=+\-@]/.test(text)) text = "'" + text;
+      return `"${text.replace(/"/g, '""')}"`;
+    }
+
+    textarea.addEventListener("input", () => {
+      const count = textarea.value.split(/\r\n?|\n/).filter((line) => line.trim()).length;
+      $("#line-count").textContent = `${count} non-empty line${count === 1 ? "" : "s"}`;
+    });
+    $("#check-button").addEventListener("click", runCheck);
+    textarea.addEventListener("keydown", (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+        event.preventDefault();
+        runCheck();
+      }
+    });
+    $("#sample-button").addEventListener("click", () => {
+      const sample = [
+        "L12345MH2020PTC123456",
+        "U12345DL2018OPC000001",
+        "U12345TG2021PLC654321",
+        "ABC-1234",
+        "XYZ9876",
+        "L12345MH2020PTC123456",
+        "L12345MH1849PTC123456",
+        "L12A45MH2020PTC123456",
+        "L12345ZZ2020PTC123456",
+        "L12345MH2099PTC123456",
+        "L12345MH2020XYZ123456",
+        "L12345MH2020PTC000000",
+        "AB-1234",
+        "ABCD-1234",
+        "ABC-12A4",
+        "ABC123",
+        "ABC -1234",
+        "L12345 MH2020PTC123456"
+      ].join("\n");
+      textarea.value = sample;
+      textarea.dispatchEvent(new Event("input"));
+      notice.textContent = "Sample identifiers loaded; no live registry data is used.";
+      textarea.focus();
+    });
+    $("#paste-button").addEventListener("click", async () => {
+      try {
+        if (!navigator.clipboard || !navigator.clipboard.readText) throw new Error("Clipboard access is unavailable in this browser context.");
+        const text = await navigator.clipboard.readText();
+        textarea.value = text;
+        textarea.dispatchEvent(new Event("input"));
+        textarea.focus();
+        notice.textContent = "Clipboard text pasted.";
+      } catch (error) {
+        notice.textContent = `Could not read clipboard: ${error.message}`;
+      }
+    });
+    $("#dedupe-toggle").addEventListener("change", (event) => {
+      state.dedupe = event.target.checked;
+      state.page = 1;
+      render();
+    });
+    document.querySelectorAll(".stat-card").forEach((card) => card.addEventListener("click", () => {
+      state.filter = card.dataset.filter;
+      state.page = 1;
+      render();
+    }));
+    $("#search-input").addEventListener("input", (event) => {
+      state.query = event.target.value.trim();
+      state.page = 1;
+      render();
+    });
+    $("#previous-page").addEventListener("click", () => { state.page--; render(); });
+    $("#next-page").addEventListener("click", () => { state.page++; render(); });
+    $("#results-body").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-inspect]");
+      if (button) openInspection(state.rows.find((row) => row.line === Number(button.dataset.inspect)));
+    });
+    $("#close-modal").addEventListener("click", () => $("#inspect-dialog").close());
+    $("#inspect-dialog").addEventListener("click", (event) => {
+      if (event.target === event.currentTarget) event.currentTarget.close();
+    });
+    $("#csv-button").addEventListener("click", () => {
+      const rows = exportRows();
+      const headings = ["line", "input", "normalized", "type", "result", "duplicate", "errors", "warnings", "details"];
+      const data = rows.map((row) => [
+        row.line, row.raw, row.input, row.type, row.valid ? "Valid Format" : "Invalid",
+        row.duplicate ? "yes" : "no", row.errors.join(" | "), row.warnings.join(" | "), row.details.join(" | ")
+      ]);
+      const csv = [headings, ...data].map((record) => record.map(csvCell).join(",")).join("\r\n");
+      const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "filesure-cin-llpin-results.csv";
+      link.click();
+      URL.revokeObjectURL(url);
+      notice.textContent = `${rows.length} result rows exported as CSV.`;
+    });
+    $("#json-button").addEventListener("click", async () => {
+      const data = exportRows().map((row) => ({
+        line: row.line, input: row.raw, normalized: row.input, type: row.type,
+        result: row.valid ? "Valid Format" : "Invalid", valid: row.valid,
+        duplicate: row.duplicate, errors: row.errors, warnings: row.warnings, details: row.details
+      }));
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(data, null, 2));
+        notice.textContent = `${data.length} result rows copied as JSON.`;
+      } catch (error) {
+        notice.textContent = `Could not copy JSON: ${error.message}`;
+      }
+    });
+
+    if (typeof window !== "undefined") {
+      window.CINLLPINChecker = { normalizeInput, detectType, validateCIN, validateLLPIN, parseBatch };
+    }
+  </script>
+</body>
+</html>
